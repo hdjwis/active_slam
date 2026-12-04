@@ -266,6 +266,13 @@ def generate_launch_description():
             output='screen'
         )
 
+    potential_field = Node(
+            package='potential_field',
+            executable='potential_field_node',
+            name='potential_field',
+            output='screen'
+        )
+
     return LaunchDescription([
         gz_resource_path,
         gz_sim,
@@ -287,5 +294,6 @@ def generate_launch_description():
         slam_node_2,
         configure_slam_2,
         activate_slam_2,
-        map_merge
+        map_merge,
+        potential_field
     ])
