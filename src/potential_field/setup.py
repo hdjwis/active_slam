@@ -25,7 +25,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'potential_field_node = potential_field.potential_field_node:main'
+            'potential_field_node = potential_field.potential_field_node:main',
+            'frontier_to_pathfinding_node = potential_field.frontier_to_pathfinding_node:main'
         ],
     },
 )

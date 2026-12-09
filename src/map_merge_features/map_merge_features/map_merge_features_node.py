@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from rclpy.executors import ExternalShutdownException
 import math
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy, HistoryPolicy
 
 class MapMergeFeaturesNode(Node):
     def __init__(self):
@@ -70,10 +71,16 @@ class MapMergeFeaturesNode(Node):
             search_params
         )
 
+        qos_profile = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,  # Number of messages to persist for late-joining subscribers
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL
+        )
         self.global_map_pub = self.create_publisher(
             OccupancyGrid,
             '/global_map',
-            10
+            qos_profile
         )
 
         self.map1_sub = self.create_subscription(

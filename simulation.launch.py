@@ -1,13 +1,17 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteProcess, RegisterEventHandler, SetEnvironmentVariable
+from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteProcess, LogInfo, RegisterEventHandler, SetEnvironmentVariable
 from launch.events import matches_action
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import LifecycleNode, Node
 from launch_ros.event_handlers import OnStateTransition
 from launch_ros.events.lifecycle import ChangeState
 from lifecycle_msgs.msg import Transition
+import launch_ros
+import launch.events
+import lifecycle_msgs.msg
+
 
 
 def generate_launch_description():
@@ -272,6 +276,44 @@ def generate_launch_description():
             name='potential_field',
             output='screen'
         )
+    
+    dstar_burger_1 = LifecycleNode(
+        package='dstar_lite',
+        executable='dstar_node',
+        name='dstar_node',
+        namespace='burger_1',
+        output='screen',
+    )
+
+    frontier_to_pathfinding = Node(
+        package="potential_field",
+        executable="frontier_to_pathfinding_node",
+        name="frontier_to_pathfinding",
+        output="screen",
+    )
+
+    # When the dstar_lite reaches the 'inactive' state, make it take the 'activate' transition.
+    register_event_handler_for_dstar_lite_reaches_inactive_state = RegisterEventHandler(
+        launch_ros.event_handlers.OnStateTransition(
+            target_lifecycle_node=dstar_burger_1, goal_state='inactive',
+            entities=[
+                LogInfo(
+                    msg="node 'dstar_lite' reached the 'inactive' state, 'activating'."),
+                EmitEvent(event=ChangeState(
+                    lifecycle_node_matcher=launch.events.matches_action(dstar_burger_1),
+                    transition_id=lifecycle_msgs.msg.Transition.TRANSITION_ACTIVATE,
+                )),
+            ],
+        )
+    )
+
+    # Make the dstar_lite node take the 'configure' transition.
+    emit_event_to_request_that_dstar_lite_does_configure_transition = EmitEvent(
+        event=ChangeState(
+            lifecycle_node_matcher=launch.events.matches_action(dstar_burger_1),
+            transition_id=lifecycle_msgs.msg.Transition.TRANSITION_CONFIGURE,
+        )
+    )
 
     return LaunchDescription([
         gz_resource_path,
@@ -295,5 +337,9 @@ def generate_launch_description():
         configure_slam_2,
         activate_slam_2,
         map_merge,
-        potential_field
+        potential_field,
+        dstar_burger_1,
+        register_event_handler_for_dstar_lite_reaches_inactive_state,
+        emit_event_to_request_that_dstar_lite_does_configure_transition,
+        frontier_to_pathfinding
     ])
